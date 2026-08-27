@@ -21,6 +21,8 @@ app.use(
     cookie: { maxAge: 1000 * 60 * 60 * 24 },
   }),
 );
+const authRoutes = require("./routes/auth");
+app.use("/", authRoutes);
 app.set("view engine", "ejs");
 
 app.get("/", (req, res) => {
