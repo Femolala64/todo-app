@@ -3,6 +3,7 @@ const express = require("express");
 const { connectToMongoDb } = require("./db");
 const session = require("express-session");
 const MongoStore = require("connect-mongo");
+const mongoose = require("mongoose");
 
 const app = express();
 const PORT = process.env.PORT || 8000;
@@ -16,7 +17,7 @@ app.use(
     secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
-    store: MongoStore.create({ mongoUrl: process.env.MONGODBSTRINGURI }),
+    store: MongoStore.create({ client: mongoose.connection.getClient() }),
     cookie: { maxAge: 1000 * 60 * 60 * 24 },
   }),
 );
