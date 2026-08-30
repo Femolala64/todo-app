@@ -30,7 +30,7 @@ router.post("/SignUp", async (req, res, next) => {
 
     res.redirect("/tasks");
   } catch (error) {
-    console.log(error);
+    console.error(error);
     next(error);
   }
 });
@@ -65,7 +65,7 @@ router.post("/login", async (req, res, next) => {
     req.session.userId = user._id;
     res.redirect("/tasks");
   } catch (error) {
-    console.log(error);
+    console.error(error);
     next(error);
   }
 });

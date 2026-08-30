@@ -6,6 +6,8 @@ const MongoStore = require("connect-mongo");
 const mongoose = require("mongoose");
 const authRoutes = require("./routes/auth");
 const taskRoutes = require("./routes/tasks");
+const errorHandler = require("./middleware/errorHandler");
+const logger = require("./middleware/logger");
 
 const app = express();
 const PORT = process.env.PORT || 8000;
@@ -27,9 +29,11 @@ app.use(
 app.use("/", authRoutes);
 app.set("view engine", "ejs");
 app.use("/tasks", taskRoutes);
+app.use(errorHandler);
+app.use(logger);
 
 app.get("/", (req, res) => {
-  res.send("Welcome Home");
+  res.redirect("/tasks");
 });
 
 app.listen(PORT, () => {

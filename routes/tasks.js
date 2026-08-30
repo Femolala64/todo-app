@@ -20,7 +20,7 @@ router.get("/", async (req, res, next) => {
     const tasks = await Task.find(query).sort({ createdAt: -1 });
     res.render("tasks", { tasks });
   } catch (error) {
-    console.log(error);
+    console.error(error);
     next(error);
   }
 });
@@ -35,7 +35,7 @@ router.post("/", async (req, res, next) => {
     const task = await Task.create({ title, userId: req.session.userId });
     res.redirect("/tasks");
   } catch (error) {
-    console.log(error);
+    console.error(error);
     next(error);
   }
 });
@@ -49,7 +49,7 @@ router.post("/:id/complete", async (req, res, next) => {
     );
     res.redirect("/tasks");
   } catch (error) {
-    console.log(error);
+    console.error(error);
     next(error);
   }
 });
@@ -67,7 +67,7 @@ router.post("/:id/delete", async (req, res, next) => {
     );
     res.redirect("/tasks");
   } catch (error) {
-    console.log(error);
+    console.error(error);
     next(error);
   }
 });
