@@ -3,6 +3,9 @@ const User = require("../models/user");
 
 const router = express.Router();
 
+router.get("/login", (req, res) => res.render("login"));
+router.get("/signup", (req, res) => res.render("signup"));
+
 router.post("/SignUp", async (req, res, next) => {
   try {
     const { username, password } = req.body;
@@ -66,6 +69,5 @@ router.post("/login", async (req, res, next) => {
     next(error);
   }
 });
-
 
 module.exports = router;

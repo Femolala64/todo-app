@@ -14,12 +14,14 @@ router.get("/", async (req, res, next) => {
     const query = { userId: req.session.userId };
     if (status) {
       query.status = status;
+    } else {
+      query.status = { $ne: "deleted" };
     }
     const tasks = await Task.find(query).sort({ createdAt: -1 });
-    res.json(tasks);
+    res.render("tasks", { tasks });
   } catch (error) {
     console.log(error);
-    next();
+    next(error);
   }
 });
 
