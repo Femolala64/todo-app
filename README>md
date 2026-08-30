@@ -1,0 +1,74 @@
+# Todo App
+
+A simple task manager built with Node.js and Express. Users sign up, log in, and manage their own tasks — each user can only ever see and modify their own.
+
+**Live:** https://todo-app-femi.onrender.com
+
+## Features
+
+- Username and password authentication with hashed passwords (bcrypt)
+- Sessions persisted in MongoDB, so logins survive server restarts
+- Create tasks, mark them completed, or delete them
+- Three task states: `pending`, `completed`, `deleted` (delete is a soft delete — the task keeps its history)
+- Filter the task list by pending or completed
+- Every task query is scoped to the logged-in user, so one user cannot reach another's tasks
+
+## Tech stack
+
+- Node.js / Express
+- MongoDB with Mongoose
+- EJS templates
+- express-session with connect-mongo
+- bcrypt
+- Hosted on Render
+
+## ER diagram
+
+![ERD](https://drawsql.app/teams/oluwafemi-gabriel/diagrams/todo-app)
+
+One user has many tasks. Each task holds a `user_id` referencing its owner.
+
+## Getting started
+
+```bash
+git clone https://github.com/Femolala64/todo-app.git
+cd todo-app
+npm install
+```
+
+Create a `.env` file in the project root:PORT=3000
+MONGODBSTRINGURI=your_mongodb_connection_string
+SESSION_SECRET=any_long_random_string
+Then:
+
+```bash
+npm run dev
+```
+
+The app runs at `http://localhost:3000`.
+
+## Routes
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/signup` | Sign-up page |
+| POST | `/SignUp` | Create an account and start a session |
+| GET | `/login` | Login page |
+| POST | `/login` | Authenticate and start a session |
+| GET | `/tasks` | List the logged-in user's tasks |
+| GET | `/tasks?status=pending` | Filter to pending tasks |
+| GET | `/tasks?status=completed` | Filter to completed tasks |
+| POST | `/tasks` | Create a task |
+| POST | `/tasks/:id/complete` | Mark a task completed |
+| POST | `/tasks/:id/delete` | Soft-delete a task |
+
+All `/tasks` routes require an active session and are handled by `requireAuth`.
+
+## Error handling and logging
+
+Errors are caught locally in each route and passed to a global error handler in `middleware/errorHandler.js`, which returns a generic message rather than exposing stack traces. Duplicate usernames are caught at the database level and handled separately.
+
+Every incoming request is logged in a consistent format by `middleware/logger.js`:[2026-08-30T14:22:01.000Z] GET /tasks
+
+
+Request logs go to stdout; errors go to stderr.
