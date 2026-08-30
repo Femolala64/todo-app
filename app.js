@@ -4,6 +4,8 @@ const { connectToMongoDb } = require("./db");
 const session = require("express-session");
 const MongoStore = require("connect-mongo");
 const mongoose = require("mongoose");
+const authRoutes = require("./routes/auth");
+const taskRoutes = require("./routes/tasks");
 
 const app = express();
 const PORT = process.env.PORT || 8000;
@@ -21,9 +23,10 @@ app.use(
     cookie: { maxAge: 1000 * 60 * 60 * 24 },
   }),
 );
-const authRoutes = require("./routes/auth");
+
 app.use("/", authRoutes);
 app.set("view engine", "ejs");
+app.use("/tasks", taskRoutes);
 
 app.get("/", (req, res) => {
   res.send("Welcome Home");
