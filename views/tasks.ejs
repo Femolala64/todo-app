@@ -3,14 +3,14 @@
   <head>
     <title>My Tasks</title>
   </head>
-  <body>
-    <h1>My Tasks</h1>
+  <body data-token="<%= token %>">
+        <h1>My Tasks</h1>
 
-    <!-- form: POST to /tasks, one text input named "title", a submit button -->
-    <form action="/tasks" method="post">
-      <input type="text" name="title" placeholder="Enter your task" />
-      <button type="submit">Add Task</button>
-    </form>
+  <form action="/tasks" method="post">
+  <input type="text" name="title" placeholder="Enter your task" required />
+  <input type="datetime-local" name="dueDate" required />
+  <button type="submit">Add Task</button>
+</form>
 
     <a href="/tasks">all</a>
     <a href="/tasks?status=pending">pending</a>
@@ -24,7 +24,8 @@
     <li>
       <%= task.title %>
       <%= task.status %>
-
+      <%= task.dueDate %>
+      
       <form action="/tasks/<%= task._id %>/complete" method="POST">
         <button type="submit">Complete</button>
       </form>
@@ -36,5 +37,17 @@
     <% }) %>
 
     </ul>
+    <script src="/socket.io/socket.io.js"></script>
+  <script>
+  const token = document.body.dataset.token;
+  const socket = io({ auth: { token } });
+
+  socket.on("taskOverdue", (data) => {
+    console.log("GOT:", data);
+  });
+  socket.on("taskCompleted", (data) => {
+  console.log("COMPLETED:", data);
+});
+</script>
   </body>
 </html>

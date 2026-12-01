@@ -8,9 +8,13 @@ const taskSchema = new mongoose.Schema(
       trim: true,
     },
 
+    dueDate: {
+      type: Date,
+      required: true,
+    },
     status: {
       type: String,
-      enum: ["pending", "completed", "deleted"],
+      enum: ["pending", "overdue", "completed", "deleted"],
       default: "pending",
     },
 

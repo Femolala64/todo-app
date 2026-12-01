@@ -1,6 +1,7 @@
 const express = require("express");
 const Task = require("../models/task");
 const requireAuth = require("../middleware/auth");
+const { signToken } = require("../utils/token.js");
 
 const router = express.Router();
 
@@ -18,7 +19,8 @@ router.get("/", async (req, res, next) => {
       query.status = { $ne: "deleted" };
     }
     const tasks = await Task.find(query).sort({ createdAt: -1 });
-    res.render("tasks", { tasks });
+    const token = signToken(req.session.userId);
+    res.render("tasks", { tasks, token });
   } catch (error) {
     console.error(error);
     next(error);
@@ -28,11 +30,23 @@ router.get("/", async (req, res, next) => {
 // POST /tasks — create a task
 router.post("/", async (req, res, next) => {
   try {
-    const { title } = req.body;
+    const { title, dueDate } = req.body;
     if (!title || !title.trim()) {
       return res.redirect("/tasks");
     }
-    const task = await Task.create({ title, userId: req.session.userId });
+    if (!dueDate) {
+      return res.redirect("/tasks");
+    }
+
+    const due = new Date(dueDate);
+    if (isNaN(due.getTime())) {
+      return res.redirect("/tasks");
+    }
+    const task = await Task.create({
+      title,
+      dueDate: due,
+      userId: req.session.userId,
+    });
     res.redirect("/tasks");
   } catch (error) {
     console.error(error);
@@ -43,10 +57,21 @@ router.post("/", async (req, res, next) => {
 // POST /tasks/:id/complete
 router.post("/:id/complete", async (req, res, next) => {
   try {
-    await Task.findOneAndUpdate(
+    const task = await Task.findOneAndUpdate(
       { _id: req.params.id, userId: req.session.userId },
       { status: "completed" },
+      { new: true },
     );
+    if (!task) {
+      return res.redirect("/tasks");
+    }
+    const io = req.app.get("io");
+    io.to(String(req.session.userId)).emit("taskCompleted", {
+      taskId: task._id,
+      title: task.title,
+      status: task.status,
+    });
+
     res.redirect("/tasks");
   } catch (error) {
     console.error(error);

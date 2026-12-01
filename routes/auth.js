@@ -8,8 +8,8 @@ router.get("/signup", (req, res) => res.render("signup"));
 
 router.post("/SignUp", async (req, res, next) => {
   try {
-    const { username, password } = req.body;
-    if (!username || !password) {
+    const { username, password, email } = req.body;
+    if (!username || !password || !email) {
       return res.status(400).json({
         status: false,
         message: "all Fields are required",
@@ -25,7 +25,11 @@ router.post("/SignUp", async (req, res, next) => {
         message: "username already in use ",
       });
     }
-    const user = await User.create({ username: cleanUsername, password });
+    const user = await User.create({
+      username: cleanUsername,
+      password,
+      email,
+    });
     req.session.userId = user._id;
 
     res.redirect("/tasks");
