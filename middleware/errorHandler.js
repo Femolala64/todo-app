@@ -1,5 +1,5 @@
 const errorHandler = (err, req, res, next) => {
-  console.log(error);
+  console.log(err);
   if (err.code === 11000) {
     return res.redirect("/SignUp");
   }
