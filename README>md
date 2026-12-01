@@ -1,74 +1,73 @@
-# Todo App
+# Todo App — Continued
 
-A simple task manager built with Node.js and Express. Users sign up, log in, and manage their own tasks — each user can only ever see and modify their own.
+A task manager with due dates, automatic overdue detection, and real-time plus email
+notification to the task owner.
 
-**Live:** https://todo-app-femi.onrender.com
+**Live:** https://todo-app-xbpa.onrender.com
 
 ## Features
 
-- Username and password authentication with hashed passwords (bcrypt)
-- Sessions persisted in MongoDB, so logins survive server restarts
-- Create tasks, mark them completed, or delete them
-- Three task states: `pending`, `completed`, `deleted` (delete is a soft delete — the task keeps its history)
-- Filter the task list by pending or completed
-- Every task query is scoped to the logged-in user, so one user cannot reach another's tasks
+- Tasks have a title and a due date
+- A task moves to `overdue` automatically once its due date passes and it has not been completed
+- When a task becomes overdue, its owner is notified over WebSocket **and** by email
+- When a task is marked completed, its owner is notified over WebSocket
+- Notifications reach only the owner of the task, never other users
+- The WebSocket connection is authenticated with the same JWT the app issues
+- Disconnected users receive no real-time messages, and see correct task states on reconnect
 
-## Tech stack
+## Built with
 
-- Node.js / Express
-- MongoDB with Mongoose
-- EJS templates
-- express-session with connect-mongo
-- bcrypt
-- Hosted on Render
+Node.js, Express, MongoDB (Mongoose), EJS, Socket.IO, node-cron, Nodemailer, express-session
 
-## ER diagram
-
-![ERD](https://drawsql.app/teams/oluwafemi-gabriel/diagrams/todo-app)
-
-One user has many tasks. Each task holds a `user_id` referencing its owner.
-
-## Getting started
+## Running locally
 
 ```bash
 git clone https://github.com/Femolala64/todo-app.git
 cd todo-app
 npm install
-```
-
-Create a `.env` file in the project root:PORT=3000
-MONGODBSTRINGURI=your_mongodb_connection_string
-SESSION_SECRET=any_long_random_string
-Then:
-
-```bash
+cp .env.example .env    # then fill it in
 npm run dev
 ```
 
-The app runs at `http://localhost:3000`.
+Visit `http://localhost:3000`.
 
-## Routes
+## Environment variables
 
-| Method | Path | Description |
-|---|---|---|
-| GET | `/signup` | Sign-up page |
-| POST | `/SignUp` | Create an account and start a session |
-| GET | `/login` | Login page |
-| POST | `/login` | Authenticate and start a session |
-| GET | `/tasks` | List the logged-in user's tasks |
-| GET | `/tasks?status=pending` | Filter to pending tasks |
-| GET | `/tasks?status=completed` | Filter to completed tasks |
-| POST | `/tasks` | Create a task |
-| POST | `/tasks/:id/complete` | Mark a task completed |
-| POST | `/tasks/:id/delete` | Soft-delete a task |
+| Key | Purpose |
+| --- | --- |
+| `MONGODBSTRINGURI` | MongoDB connection string |
+| `SESSION_SECRET` | Secret for express-session |
+| `JWT_SECRET` | Signing key for the WebSocket auth token |
+| `EMAIL_USER` | Gmail address used as the sender |
+| `EMAIL_PASS` | 16-character Gmail **app password**, not the account password |
+| `PORT` | Optional locally. Set by the host in production — do not hardcode |
 
-All `/tasks` routes require an active session and are handled by `requireAuth`.
+A Gmail app password requires 2-Step Verification on the account, and is generated at
+`myaccount.google.com/apppasswords`.
 
-## Error handling and logging
+## How it works
 
-Errors are caught locally in each route and passed to a global error handler in `middleware/errorHandler.js`, which returns a generic message rather than exposing stack traces. Duplicate usernames are caught at the database level and handled separately.
+**Overdue detection.** A cron job runs every minute, finds tasks still `pending` whose due
+date has passed, flips each to `overdue`, emits to that owner, and sends them an email.
 
-Every incoming request is logged in a consistent format by `middleware/logger.js`:[2026-08-30T14:22:01.000Z] GET /tasks
+**Scoped notifications.** When a socket connects, its JWT is verified before the connection
+is accepted. The socket then joins a room named after that user's id, and every emit is
+addressed to a room rather than broadcast. One user's notifications cannot reach another.
 
+**State on reconnect.** The database is the source of truth, not the socket. A user who was
+offline when a task went overdue missed the live message, but the task list renders from the
+database, so the correct state is there when they return.
 
-Request logs go to stdout; errors go to stderr.
+**Timezones.** The due date is converted to UTC in the browser before it is submitted. Without
+this, the server parses the submitted string in its own timezone — which differs from the
+user's in production — and due times land an hour out.
+
+## Deployment note
+
+Deployed on Render's free tier, which spins the service down after 15 minutes without traffic.
+The scheduler does not run while it is down.
+
+This does not lose state. The scheduler queries for *every* pending task past its due date
+rather than only what changed since its last run, so the first tick after waking catches
+everything missed. Overdue emails and notifications can arrive late after a quiet period, but
+task statuses are always correct.
