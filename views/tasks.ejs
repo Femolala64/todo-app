@@ -4,50 +4,62 @@
     <title>My Tasks</title>
   </head>
   <body data-token="<%= token %>">
-        <h1>My Tasks</h1>
+    <h1>My Tasks</h1>
 
-  <form action="/tasks" method="post">
-  <input type="text" name="title" placeholder="Enter your task" required />
-  <input type="datetime-local" name="dueDate" required />
-  <button type="submit">Add Task</button>
-</form>
+    <form id="taskForm" action="/tasks" method="POST">
+      <input type="text" name="title" placeholder="Enter your task" required />
+      <input type="datetime-local" id="dueLocal" required />
+      <input type="hidden" name="dueDate" id="dueUtc" />
+      <button type="submit">Add Task</button>
+    </form>
 
     <a href="/tasks">all</a>
     <a href="/tasks?status=pending">pending</a>
     <a href="/tasks?status=completed">completed</a>
 
     <ul>
-      <!-- loop over tasks; for each one show the title, its status,
-         and two forms: POST to /tasks/<id>/complete and /tasks/<id>/delete -->
-            
-    <% tasks.forEach(task => { %>
-    <li>
-      <%= task.title %>
-      <%= task.status %>
-      <%= task.dueDate %>
-      
-      <form action="/tasks/<%= task._id %>/complete" method="POST">
-        <button type="submit">Complete</button>
-      </form>
+      <% tasks.forEach(task => { %>
+        <li data-task-id="<%= task._id %>">
+          <%= task.title %>
+          <span class="status"><%= task.status %></span>
+          <%= task.dueDate %>
 
-      <form action="/tasks/<%= task._id %>/delete" method="POST">
-        <button type="submit">Delete</button>
-      </form>
-    </li>
-    <% }) %>
+          <form action="/tasks/<%= task._id %>/complete" method="POST">
+            <button type="submit">Complete</button>
+          </form>
 
+          <form action="/tasks/<%= task._id %>/delete" method="POST">
+            <button type="submit">Delete</button>
+          </form>
+        </li>
+      <% }) %>
     </ul>
-    <script src="/socket.io/socket.io.js"></script>
-  <script>
-  const token = document.body.dataset.token;
-  const socket = io({ auth: { token } });
 
-  socket.on("taskOverdue", (data) => {
-    console.log("GOT:", data);
-  });
-  socket.on("taskCompleted", (data) => {
-  console.log("COMPLETED:", data);
-});
-</script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const token = document.body.dataset.token;
+      const socket = io({ auth: { token } });
+
+      socket.on("taskOverdue", (data) => {
+        console.log("GOT:", data);
+        const row = document.querySelector(`[data-task-id="${data.taskId}"]`);
+        if (!row) return;
+        row.querySelector(".status").textContent = data.status;
+      });
+
+      socket.on("taskCompleted", (data) => {
+        console.log("COMPLETED:", data);
+        const row = document.querySelector(`[data-task-id="${data.taskId}"]`)
+        if(!row) return;
+        row.querySelector(".status").textContent = data.status;
+
+      });
+
+      document.getElementById("taskForm").addEventListener("submit", () => {
+        const localDate = document.getElementById("dueLocal").value;
+        const date = new Date(localDate);
+        document.getElementById("dueUtc").value = date.toISOString();
+      });
+    </script>
   </body>
 </html>
